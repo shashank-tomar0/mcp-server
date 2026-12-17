@@ -31,6 +31,7 @@ tool schema overhead.
 
 import inspect
 import logging
+import re
 import threading
 import warnings
 from collections.abc import Callable
@@ -362,6 +363,9 @@ _embedding_cache = _EmbeddingCache()
 
 MAX_QUERY_LENGTH = 500
 MAX_TOP_K = 20
+# "all tools" or "available tools" as whole words, so "small tool-calling model",
+# "install tools" and "unavailable tools" stay searches.
+_LIST_ALL_PHRASE = re.compile(r"\b(?:all|available) tools?(?![\w-])")
 
 
 def find_tools(query: str, top_k: int = 5) -> dict[str, Any]:
@@ -401,7 +405,7 @@ def find_tools(query: str, top_k: int = 5) -> dict[str, Any]:
         "what's available",
         "whats available",
     }
-    if query_lower in _list_all or "all tool" in query_lower or "available tool" in query_lower:
+    if query_lower in _list_all or _LIST_ALL_PHRASE.search(query_lower):
         return {
             "query": query,
             "total": len(TOOL_REGISTRY),

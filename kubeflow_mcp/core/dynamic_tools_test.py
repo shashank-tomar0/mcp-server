@@ -536,3 +536,30 @@ def test_find_tools_listing_all_points_to_parameter_lookup():
 
     assert all("parameters" not in t for t in result["tools"])
     assert "parameters" in result["hint"]
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "fine-tune a small tool-calling model",
+        "install tools in the training image",
+        "show unavailable tools",
+    ],
+)
+def test_find_tools_searches_when_list_all_phrase_is_inside_another_word(offline_model, query):
+    # "small tool", "install tools" and "unavailable tools" contain "all tool" or
+    # "available tool" only as part of a longer word, so they are searches.
+    result = dynamic_tools.find_tools(query, top_k=1)
+
+    assert "total" not in result
+    assert result["mode"] == "keyword_fallback"
+    assert len(result["tools"]) <= 1
+
+
+@pytest.mark.parametrize(
+    "query", ["list all tools", "show me all tools", "show all available tools"]
+)
+def test_find_tools_lists_all_for_list_all_phrases(query):
+    result = dynamic_tools.find_tools(query, top_k=1)
+
+    assert result["total"] == len(dynamic_tools.TOOL_REGISTRY)
